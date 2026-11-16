@@ -4,18 +4,19 @@ torch==2.14.1
 
 # --- Fase 1: pilot & evaluasi ---
 faster-whisper==1.2.1
+ctranslate2==4.9.0
 jiwer==4.0.0
 soundfile==0.14.0
 librosa==0.11.0
-pandas==3.0.6
+pandas==2.2.3
 matplotlib
 jupyter
 
 # --- Fase 2: fine-tuning ---
-transformers
-datasets
-peft
-accelerate
+transformers==5.22.1
+datasets==4.8.5
+peft==0.21.2
+accelerate==1.15.0
 
 # --- Fase 3: aplikasi real-time ---
 sounddevice

@@ -1,0 +1,14 @@
+data/raw/
+data/clips/
+runs/
+*.wav
+*.mp3
+*.mp4
+*.ckpt
+*.safetensors
+*.bin
+ct2*/
+lora*/
+.ipynb_checkpoints/
+__pycache__/
+.env

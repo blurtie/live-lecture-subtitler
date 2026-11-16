@@ -1,1 +1,25 @@
-    
+# --- PyTorch versi CUDA 12.6 ---
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.14.1
+
+# --- Fase 1: pilot & evaluasi ---
+faster-whisper==1.2.1
+jiwer==4.0.0
+soundfile==0.14.0
+librosa==0.11.0
+pandas==3.0.6
+matplotlib
+jupyter
+
+# --- Fase 2: fine-tuning ---
+transformers
+datasets
+peft
+accelerate
+
+# --- Fase 3: aplikasi real-time ---
+sounddevice
+silero-vad
+fastapi
+uvicorn[standard]
+rapidfuzz

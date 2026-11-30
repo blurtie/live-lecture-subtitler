@@ -1,0 +1,30 @@
+speech recognition
+pipeline
+acoustic model
+language model
+phoneme
+phonetics
+spectrogram
+Mel spectrogram
+MFCC
+feature extraction
+Fourier transform
+Hidden Markov Model
+transition probability
+observation probability
+Viterbi
+forward algorithm
+path probability
+CTC
+Wav2Vec
+Whisper
+transformer
+encoder
+decoder
+beam search
+word error rate
+substitution
+insertion
+deletion
+decoding
+fine-tuning

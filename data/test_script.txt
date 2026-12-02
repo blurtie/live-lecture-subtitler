@@ -1,0 +1,11 @@
+Teks uji streaming (±80 detik). Dibacakan dengan gaya dosen. Di tanda [JEDA], diam 3 detik.
+
+Oke teman-teman, hari ini kita lanjut membahas pipeline speech recognition. Yang pertama selalu feature extraction. Sinyal audio kita potong per frame, biasanya dua puluh lima milidetik, lalu kita hitung spectrogram. Dari situ kita ambil MFCC atau Mel spectrogram sebagai input model.
+
+[JEDA]
+
+Nah, di pendekatan klasik kita pakai acoustic model berbasis HMM dan GMM. Hidden Markov Model itu punya transition probability dan observation probability. Untuk mencari urutan state yang paling mungkin, kita pakai algoritma Viterbi. Jadi intinya kita cari argmax dari probabilitas kata diberikan audio, sesuai Bayes theorem.
+
+[JEDA]
+
+Sekarang di era deep learning, ada dua pendekatan besar. Yang pertama CTC, contohnya Wav2Vec, yang memprediksi karakter per frame. Yang kedua encoder decoder seperti Whisper, yang memakai transformer dan beam search saat decoding. Model seperti ini bisa kita fine-tuning dengan data kuliah kita sendiri. Terakhir, untuk mengukur kualitasnya kita pakai word error rate, yang menghitung substitution, insertion, dan deletion. Oke, sekian dulu untuk hari ini.

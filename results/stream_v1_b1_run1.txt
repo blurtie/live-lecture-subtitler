@@ -1,0 +1,100 @@
+# stream_v1 run 1 — B1 (tanpa glossary)
+# Tanggal: 2026-12-02
+# Skrip: scripts/stream_v1.py (LocalAgreement + pemotongan buffer 15 s + VAD)
+# Parameter: model=small, compute=float16, lang=id, beam=1, step=1.0s, max_buffer=15s
+# Perangkat: laptop demo (Legion 5, RTX 4060 Laptop), mic bawaan laptop
+# Input: data/test_script.txt dibacakan (~90 detik, dengan jeda)
+# Catatan: spasi sebelum tanda hubung ("teman -teman") adalah bug tampilan yang sudah diperbaiki setelah run ini.
+# Hasil ringkas (dihitung dari transkrip final vs data/test_script.txt, normalisasi huruf kecil & tanpa tanda baca):
+#   WER 14,9% (23 edit / 154 kata referensi) | recall istilah 19/29 = 65,5%
+#   waktu proses median 0,22 s (maks 0,39 s) | latency final per kata median 2,31 s (maks 4,74 s)
+# Log terminal mentah di bawah, tidak diedit.
+
+(sr_project) PS D:\Documents\Kuliah\Semester 5\Speech Recognition\AOL\live-lecture-subtitler> python scripts/stream_v1.py 
+Mode: B1 (tanpa glossary)
+Parameter: model=small, compute=float16, lang=id, beam=1, step=1.0s, max_buffer=15.0s
+Mulai merekam. Tekan Ctrl+C untuk berhenti.
+
+[t=  2.2s | jeda=2.24s | buffer= 1.9s | proses=0.17s] FINAL+:   ||  PARTIAL: 
+[t=  3.2s | jeda=1.01s | buffer= 3.1s | proses=0.01s] FINAL+:   ||  PARTIAL: 
+[t=  4.3s | jeda=1.01s | buffer= 4.1s | proses=0.01s] FINAL+:   ||  PARTIAL: 
+[t=  5.4s | jeda=1.10s | buffer= 5.1s | proses=0.10s] FINAL+:   ||  PARTIAL: Oke
+[t=  6.5s | jeda=1.13s | buffer= 6.2s | proses=0.13s] FINAL+: oke  ||  PARTIAL: teman teman hari ini
+[t=  7.7s | jeda=1.19s | buffer= 7.4s | proses=0.19s] FINAL+: teman -teman hari ini  ||  PARTIAL: kita lanjut membahas
+[t=  8.9s | jeda=1.18s | buffer= 8.5s | proses=0.18s] FINAL+: kita lanjut membahas  ||  PARTIAL: pipeline speech .conc.
+[t= 10.0s | jeda=1.15s | buffer= 9.7s | proses=0.15s] FINAL+: pipeline speech  ||  PARTIAL: recognition
+[t= 11.2s | jeda=1.19s | buffer=10.9s | proses=0.19s] FINAL+: recognition  ||  PARTIAL: yang pertama selalu fitur
+[t= 12.4s | jeda=1.20s | buffer=12.1s | proses=0.20s] FINAL+: yang pertama selalu fitur  ||  PARTIAL: extension
+[t= 13.6s | jeda=1.24s | buffer=13.3s | proses=0.24s] FINAL+:   ||  PARTIAL: extraction sinyal audio kita
+[t= 14.9s | jeda=1.26s | buffer=14.5s | proses=0.26s] FINAL+:   ||  PARTIAL: extension sinyal audio kita potong per frame
+[t= 16.2s | jeda=1.28s | buffer= 1.6s | proses=0.28s] FINAL+: extension sinyal audio kita potong per frame,  ||  PARTIAL: biasanya 20
+[t= 17.3s | jeda=1.10s | buffer= 2.8s | proses=0.10s] FINAL+: biasanya  ||  PARTIAL: 25mdt
+[t= 18.5s | jeda=1.20s | buffer= 3.9s | proses=0.20s] FINAL+:   ||  PARTIAL: 25md, lalu kita hitung spektak.
+[t= 19.6s | jeda=1.15s | buffer= 5.1s | proses=0.15s] FINAL+: 25md, lalu kita hitung  ||  PARTIAL: spectrogram
+[t= 20.8s | jeda=1.18s | buffer= 6.3s | proses=0.18s] FINAL+: spectrogram,  ||  PARTIAL: dari situ kita ambil emas
+[t= 22.0s | jeda=1.23s | buffer= 7.5s | proses=0.22s] FINAL+: dari situ kita ambil  ||  PARTIAL: MFVC atau melt
+[t= 23.3s | jeda=1.23s | buffer= 8.7s | proses=0.23s] FINAL+: MFVC atau  ||  PARTIAL: Mell Spectrogram sebagai
+[t= 24.5s | jeda=1.22s | buffer= 9.9s | proses=0.22s] FINAL+:   ||  PARTIAL: Malespectrogram sebagai input model.
+[t= 25.7s | jeda=1.22s | buffer=11.1s | proses=0.22s] FINAL+: Malespectrogram sebagai input model.  ||  PARTIAL: 
+[t= 26.9s | jeda=1.22s | buffer=12.4s | proses=0.22s] FINAL+:   ||  PARTIAL: 
+[t= 28.2s | jeda=1.24s | buffer=13.6s | proses=0.24s] FINAL+:   ||  PARTIAL: 
+[t= 29.5s | jeda=1.31s | buffer=14.8s | proses=0.31s] FINAL+:   ||  PARTIAL: Nah, di pendekatan klasik kita...
+[t= 30.8s | jeda=1.29s | buffer= 1.2s | proses=0.29s] FINAL+: Nah, di pendekatan klasik kita  ||  PARTIAL: pakai acoustic model
+[t= 31.9s | jeda=1.12s | buffer= 2.5s | proses=0.12s] FINAL+: pakai acoustic model  ||  PARTIAL: berbasis high -m.
+[t= 33.1s | jeda=1.19s | buffer= 3.6s | proses=0.19s] FINAL+: berbasis high -m  ||  PARTIAL: and Gm -m.
+[t= 34.2s | jeda=1.16s | buffer= 4.8s | proses=0.16s] FINAL+: and Gm -M.  ||  PARTIAL: 
+[t= 35.4s | jeda=1.19s | buffer= 6.0s | proses=0.19s] FINAL+:   ||  PARTIAL: Hidden Markov model itu punya trans...
+[t= 36.6s | jeda=1.18s | buffer= 7.2s | proses=0.18s] FINAL+: Hidden Markov model itu punya  ||  PARTIAL: Transition Probability
+[t= 37.8s | jeda=1.19s | buffer= 8.4s | proses=0.19s] FINAL+: transition probability  ||  PARTIAL: dan observer
+[t= 39.0s | jeda=1.23s | buffer= 9.6s | proses=0.23s] FINAL+: dan  ||  PARTIAL: Observation Probability.
+[t= 40.2s | jeda=1.21s | buffer=10.8s | proses=0.21s] FINAL+: Observation Probability.  ||  PARTIAL: 
+[t= 41.5s | jeda=1.24s | buffer=12.0s | proses=0.24s] FINAL+:   ||  PARTIAL: Untuk mencari kurut
+[t= 42.8s | jeda=1.28s | buffer=13.2s | proses=0.28s] FINAL+: Untuk mencari  ||  PARTIAL: kurutan state yang paling mungkin
+[t= 44.2s | jeda=1.40s | buffer=14.5s | proses=0.39s] FINAL+: kurutan state yang paling mungkin,  ||  PARTIAL: kita pakai algorithm terima kasih.
+[t= 45.5s | jeda=1.35s | buffer= 2.1s | proses=0.35s] FINAL+: kita pakai  ||  PARTIAL: algoritma Viterbi.
+[t= 46.6s | jeda=1.13s | buffer= 3.5s | proses=0.13s] FINAL+: algoritma Viterbi.  ||  PARTIAL: Jadi intinya
+[t= 47.8s | jeda=1.14s | buffer= 4.6s | proses=0.14s] FINAL+: Jadi intinya  ||  PARTIAL: kita cari Artmax
+[t= 48.9s | jeda=1.15s | buffer= 5.7s | proses=0.15s] FINAL+: kita cari Artmax  ||  PARTIAL: dari probability.
+[t= 50.2s | jeda=1.23s | buffer= 6.9s | proses=0.23s] FINAL+: dari  ||  PARTIAL: Probabilitas kata di beri
+[t= 51.4s | jeda=1.23s | buffer= 8.1s | proses=0.23s] FINAL+: probabilitas kata  ||  PARTIAL: diberikan audio.
+[t= 52.6s | jeda=1.26s | buffer= 9.4s | proses=0.26s] FINAL+: diberikan audio.  ||  PARTIAL: Sesuai bayis tewar M.
+[t= 53.9s | jeda=1.23s | buffer=10.6s | proses=0.23s] FINAL+: Sesuai bayis tewar M.  ||  PARTIAL: 
+[t= 55.1s | jeda=1.22s | buffer=11.8s | proses=0.21s] FINAL+:   ||  PARTIAL: 
+[t= 56.3s | jeda=1.25s | buffer=13.1s | proses=0.25s] FINAL+:   ||  PARTIAL: Sekarang
+[t= 57.6s | jeda=1.25s | buffer=14.3s | proses=0.25s] FINAL+: Sekarang  ||  PARTIAL: di era deep learning
+[t= 58.9s | jeda=1.28s | buffer= 1.4s | proses=0.28s] FINAL+: di era deep learning,  ||  PARTIAL: ada dua pendekatan
+[t= 60.0s | jeda=1.11s | buffer= 2.6s | proses=0.11s] FINAL+: ada dua pendekatan  ||  PARTIAL: besar.
+[t= 61.1s | jeda=1.16s | buffer= 3.7s | proses=0.16s] FINAL+: besar.  ||  PARTIAL: Yang pertama, CTC.
+[t= 62.4s | jeda=1.24s | buffer= 4.9s | proses=0.24s] FINAL+: Yang pertama, CTC.  ||  PARTIAL: Contohnya,
+[t= 63.6s | jeda=1.20s | buffer= 6.1s | proses=0.20s] FINAL+: Contohnya,  ||  PARTIAL: Web to Fact.
+[t= 64.8s | jeda=1.19s | buffer= 7.3s | proses=0.19s] FINAL+:   ||  PARTIAL: Web2Vec, yang memprediksi.
+[t= 66.0s | jeda=1.24s | buffer= 8.5s | proses=0.23s] FINAL+: Web2Vec, yang memprediksi  ||  PARTIAL: karakter proof frame.
+[t= 67.3s | jeda=1.25s | buffer= 9.8s | proses=0.24s] FINAL+: karakter  ||  PARTIAL: per frame. Yang kedua,
+[t= 68.5s | jeda=1.26s | buffer=11.0s | proses=0.26s] FINAL+:   ||  PARTIAL: proof frame. Yang kedua, encoder dikod...
+[t= 69.8s | jeda=1.28s | buffer=12.3s | proses=0.28s] FINAL+: proof frame. Yang kedua, encoder  ||  PARTIAL: -decoder, seperti Wisp.
+[t= 71.1s | jeda=1.28s | buffer=13.6s | proses=0.28s] FINAL+: -decoder, seperti  ||  PARTIAL: whisper.
+[t= 72.4s | jeda=1.32s | buffer=14.8s | proses=0.32s] FINAL+: whisper,  ||  PARTIAL: yang memakai transformer.
+[t= 73.8s | jeda=1.35s | buffer= 1.6s | proses=0.35s] FINAL+: yang memakai transformer  ||  PARTIAL: dan beam search saat
+[t= 74.9s | jeda=1.11s | buffer= 2.9s | proses=0.11s] FINAL+: dan beam search saat  ||  PARTIAL: decoding.
+[t= 76.0s | jeda=1.18s | buffer= 4.0s | proses=0.18s] FINAL+: decoding.  ||  PARTIAL: Moda seperti ini,
+[t= 77.2s | jeda=1.15s | buffer= 5.2s | proses=0.15s] FINAL+:   ||  PARTIAL: Modal seperti ini bisa kita fine tuning.
+[t= 78.4s | jeda=1.16s | buffer= 6.4s | proses=0.16s] FINAL+: Modal seperti ini bisa kita fine tuning  ||  PARTIAL: dengan data kuliah kita
+[t= 79.5s | jeda=1.16s | buffer= 7.5s | proses=0.16s] FINAL+: dengan data kuliah kita  ||  PARTIAL: sendiri.
+[t= 80.8s | jeda=1.24s | buffer= 8.7s | proses=0.24s] FINAL+: sendiri.  ||  PARTIAL: Terakhir untuk
+[t= 82.0s | jeda=1.26s | buffer= 9.9s | proses=0.26s] FINAL+: Terakhir, untuk  ||  PARTIAL: mengukur kualitasnya kita...
+[t= 83.3s | jeda=1.27s | buffer=11.2s | proses=0.27s] FINAL+: mengukur kualitasnya kita  ||  PARTIAL: pakai word error rate.
+[t= 84.6s | jeda=1.32s | buffer=12.5s | proses=0.32s] FINAL+: pakai word error rate,  ||  PARTIAL: yang menghitung whisper.
+[t= 85.9s | jeda=1.32s | buffer=13.8s | proses=0.32s] FINAL+: yang menghitung  ||  PARTIAL: substitution insertion.
+[t= 87.3s | jeda=1.33s | buffer= 1.3s | proses=0.33s] FINAL+: substitution, insertion,  ||  PARTIAL: dan delision.
+[t= 88.4s | jeda=1.11s | buffer= 2.6s | proses=0.11s] FINAL+: dan delision.  ||  PARTIAL: Oke.
+[t= 89.6s | jeda=1.17s | buffer= 3.7s | proses=0.17s] FINAL+: Oke,  ||  PARTIAL: sekian dulu untuk hari ini.
+[t= 90.7s | jeda=1.15s | buffer= 4.9s | proses=0.15s] FINAL+: sekian dulu untuk hari ini.  ||  PARTIAL: 
+[t= 91.9s | jeda=1.23s | buffer= 6.1s | proses=0.23s] FINAL+:   ||  PARTIAL: 
+
+=== Transkrip final ===
+oke teman -teman hari ini kita lanjut membahas pipeline speech recognition yang pertama selalu fitur extension sinyal audio kita potong per frame, biasanya 25md, lalu kita hitung spectrogram, dari situ kita ambil MFVC atau Malespectrogram sebagai input model. Nah, di pendekatan klasik kita pakai acoustic model berbasis high -m and Gm -M. Hidden Markov model itu punya transition probability dan Observation Probability. Untuk mencari kurutan state yang paling mungkin, kita pakai algoritma Viterbi. Jadi intinya kita cari Artmax dari probabilitas kata diberikan audio. Sesuai bayis tewar M. Sekarang di era deep learning, ada dua pendekatan besar. Yang pertama, CTC. Contohnya, Web2Vec, yang memprediksi karakter proof frame. Yang kedua, encoder -decoder, seperti whisper, yang memakai transformer dan beam search saat decoding. Modal seperti ini bisa kita fine tuning dengan data kuliah kita sendiri. Terakhir, untuk mengukur kualitasnya kita pakai word error rate, yang menghitung substitution, insertion, dan delision. Oke, sekian dulu untuk hari ini.
+
+Waktu proses: median 0.22s, maks 0.39s
+Latency final per kata: median 2.31s, rata-rata 2.32s, maks 4.74s
+Transkrip disimpan ke runs\stream_v1\transcript_b1_20261202_170359.txt
+(sr_project) PS D:\Documents\Kuliah\Semester 5\Speech Recognition\AOL\live-lecture-subtitler> 

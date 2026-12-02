@@ -28,3 +28,8 @@ insertion
 deletion
 decoding
 fine-tuning
+HMM
+GMM
+argmax
+Bayes
+deep learning

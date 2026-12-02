@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture Subtitler</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1f23; --soft: #5b616b; --line: #e2dfd6;
+    --partial: #8a8f98; --accent: #1f5fbf; --mark-bg: #fff0b3; --mark-ink: #5a4300;
+    --live: #1b8a4b; --stop: #8a8f98; --err: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --panel: #1d2024; --ink: #eceae4; --soft: #a3a8b0; --line: #2e3238;
+      --partial: #7d838c; --accent: #7fb0ff; --mark-bg: #4a3d0f; --mark-ink: #ffe39a;
+      --live: #4fd18b; --stop: #7d838c; --err: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+           padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 18px; margin: 0 auto 0 0; font-weight: 650; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--soft); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--stop); }
+  .status.live .dot { background: var(--live); box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 25%, transparent); }
+  .status.live { color: var(--live); }
+  label.toggle { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; color: var(--soft); }
+  button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; padding: 20px 24px;
+         height: calc(100vh - 110px); }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 0;
+          display: flex; flex-direction: column; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--soft);
+             margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  #transcript { padding: 20px 22px; overflow-y: auto; font-size: 24px; line-height: 1.6; flex: 1; }
+  #final mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 4px; padding: 0 3px; }
+  #partial { color: var(--partial); font-style: italic; }
+  .placeholder { color: var(--soft); font-size: 16px; }
+  #terms { list-style: none; margin: 0; padding: 8px 0; overflow-y: auto; flex: 1; }
+  #terms li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline;
+              padding: 8px 18px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  #terms .time { color: var(--soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  #terms .count { font-size: 13px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  #termsEmpty { padding: 14px 18px; color: var(--soft); font-size: 14px; }
+  footer { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 0 24px 14px; font-size: 13px;
+           color: var(--soft); font-variant-numeric: tabular-nums; }
+  #error { color: var(--err); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Live Technical Lecture Subtitler</h1>
+  <span id="status" class="status"><span class="dot"></span><span id="statusText">Menghubungkan…</span></span>
+  <label class="toggle"><input type="checkbox" id="useGlossary" checked> Bantu dengan glossary</label>
+  <button id="startBtn" class="primary" disabled>Mulai</button>
+  <button id="stopBtn" disabled>Berhenti</button>
+  <button id="downloadBtn" disabled>Unduh transkrip</button>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Subtitle</h2>
+    <div id="transcript">
+      <span id="final"></span> <span id="partial"></span>
+      <span id="placeholder" class="placeholder">Tekan <b>Mulai</b>, lalu mulai bicara. Teks hitam sudah final; teks abu-abu masih bisa berubah.</span>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Glossary tracker</h2>
+    <div id="termsEmpty">Belum ada istilah yang disebut.</div>
+    <ul id="terms"></ul>
+  </section>
+</main>
+
+<footer>
+  <span>Sumber: <b id="source">-</b></span>
+  <span>Waktu proses: <b id="proc">-</b></span>
+  <span>Latency final (median): <b id="latency">-</b></span>
+  <span>Buffer: <b id="buffer">-</b></span>
+  <span id="saved"></span>
+  <span id="error"></span>
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let finalText = "";
+let termRegex = null;
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+function buildTermRegex(forms) {
+  if (!forms.length) return null;
+  // Istilah panjang dulu supaya "Mel spectrogram" menang atas "spectrogram"; spasi = spasi atau tanda hubung
+  const alts = [...forms].sort((a, b) => b.length - a.length)
+    .map((f) => escapeRegex(f).replace(/[\s-]+/g, "[\\s-]+"));
+  return new RegExp(`(?<![\\w])(${alts.join("|")})(?![\\w])`, "gi");
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function setStatus(kind, text) {
+  $("status").className = "status" + (kind === "live" ? " live" : "");
+  $("statusText").textContent = text;
+}
+
+function renderTranscript() {
+  const box = $("transcript");
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let html = escapeHtml(finalText.trimStart());
+  if (termRegex) html = html.replace(termRegex, "<mark>$1</mark>");
+  $("final").innerHTML = html;
+  $("placeholder").style.display = finalText || $("partial").textContent ? "none" : "";
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+function renderTerms(terms) {
+  $("termsEmpty").style.display = terms.length ? "none" : "";
+  $("terms").innerHTML = terms.map((t) =>
+    `<li><span>${escapeHtml(t.term)}</span><span class="time">${fmtTime(t.first)}</span>` +
+    `<span class="count">${t.count}×</span></li>`).join("");
+}
+
+function setRunning(running) {
+  $("startBtn").disabled = running;
+  $("stopBtn").disabled = !running;
+  $("useGlossary").disabled = running;
+}
+
+const ws = new WebSocket(`ws://${location.host}/ws`);
+ws.onopen = () => setStatus("idle", "Siap");
+ws.onclose = () => { setStatus("idle", "Terputus dari server"); setRunning(false); $("startBtn").disabled = true; };
+ws.onmessage = (ev) => {
+  const msg = JSON.parse(ev.data);
+  if (msg.type === "hello") {
+    termRegex = buildTermRegex(msg.forms);
+    $("source").textContent = msg.source === "file" ? "file WAV (kecepatan asli)" : "mic laptop";
+    $("startBtn").disabled = false;
+  } else if (msg.type === "status" && msg.status === "listening") {
+    setStatus("live", "Mendengarkan");
+  } else if (msg.type === "update") {
+    finalText += msg.final;
+    $("partial").textContent = msg.partial ? " " + msg.partial : "";
+    renderTranscript();
+    renderTerms(msg.terms);
+    if (msg.proc != null && msg.partial !== undefined) $("proc").textContent = msg.proc.toFixed(2) + " s";
+    if (msg.latency_median != null) $("latency").textContent = msg.latency_median.toFixed(2) + " s";
+    $("buffer").textContent = msg.buffer.toFixed(1) + " s";
+    $("downloadBtn").disabled = !finalText;
+  } else if (msg.type === "stopped") {
+    setStatus("idle", "Berhenti");
+    setRunning(false);
+    $("partial").textContent = "";
+    $("saved").textContent = "Disimpan: " + msg.saved;
+  } else if (msg.type === "error") {
+    $("error").textContent = "Error: " + msg.message;
+  }
+};
+
+$("startBtn").onclick = () => {
+  finalText = "";
+  $("partial").textContent = "";
+  $("saved").textContent = ""; $("error").textContent = "";
+  renderTranscript(); renderTerms([]);
+  setRunning(true);
+  setStatus("idle", "Memulai…");
+  ws.send(JSON.stringify({ action: "start", glossary: $("useGlossary").checked }));
+};
+$("stopBtn").onclick = () => { $("stopBtn").disabled = true; ws.send(JSON.stringify({ action: "stop" })); };
+$("downloadBtn").onclick = () => {
+  const blob = new Blob([finalText.trim() + "\n"], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "transkrip_kuliah.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>

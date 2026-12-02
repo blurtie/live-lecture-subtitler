@@ -13,3 +13,4 @@ lora*/
 .ipynb_checkpoints/
 __pycache__/
 .env
+.vscode/

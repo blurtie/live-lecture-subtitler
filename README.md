@@ -1,92 +1,106 @@
 # Live Technical Lecture Subtitler & Glossary Tracker
 
-Final project COMP6822001 Speech Recognition, BINUS University.
+Final project COMP6822001 Speech Recognition, BINUS University (Kelompok 6).
 
-Aplikasi subtitle real-time untuk kuliah teknis berbahasa Indonesia. Audio dari mikrofon ditranskripsi
-secara lokal (tanpa API ASR eksternal), dan istilah teknis dari glossary mata kuliah ditandai serta dicatat
-kapan pertama kali disebut.
+Aplikasi subtitle real-time untuk kuliah teknis berbahasa Indonesia yang bercampur istilah Inggris.
+Audio dari mikrofon ditranskripsi secara lokal di GPU laptop (tanpa API speech recognition eksternal),
+dan istilah dari glossary mata kuliah ditandai serta dicatat kapan pertama kali disebut.
 
 ## Fitur
-- Transkripsi streaming lokal dengan Whisper-small (faster-whisper / CTranslate2, GPU).
-- Teks parsial (abu-abu) diperbarui tiap ±1 detik, lalu dikunci jadi teks final dengan LocalAgreement-2.
-- Opsi glossary sebagai prompt supaya istilah teknis lebih sering dikenali dengan benar.
+- Transkripsi streaming lokal dengan Whisper-small (faster-whisper / CTranslate2, float16).
+- Teks parsial diperbarui tiap ±1 detik, lalu dikunci menjadi teks final dengan LocalAgreement-2.
+- Glossary mata kuliah sebagai prompt Whisper agar istilah teknis lebih sering ditulis benar.
+- Model hasil fine-tuning LoRA dengan rekaman kuliah dosen yang sama.
 - Glossary tracker: highlight istilah, waktu pertama disebut, dan jumlah kemunculan.
-- Mode file WAV untuk evaluasi yang adil (audio identik untuk setiap kondisi).
-- Unduh transkrip, dan log sesi tersimpan otomatis di `runs/`.
+- Mode file WAV untuk evaluasi dengan audio yang identik di setiap kondisi.
 
 ## Cara kerja singkat
-1. Audio mic 16 kHz masuk ke buffer, dan setiap 1 detik buffer ditranskripsi ulang (VAD + word timestamps).
-2. **LocalAgreement-2**: kata yang sama di dua hipotesis berturut-turut dikunci sebagai final.
-   Sisanya ditampilkan sebagai teks parsial.
-3. Buffer dipotong di kata final terakhir (maks. 15 s), jadi waktu proses tetap stabil.
-4. Prompt Whisper = konteks teks final terakhir + istilah glossary (kondisi B2).
+1. Audio mic 16 kHz masuk ke buffer; setiap 1 detik buffer ditranskripsi ulang (VAD + word timestamps).
+2. LocalAgreement-2: kata yang sama di dua hipotesis berturut-turut dikunci sebagai teks final,
+   sisanya ditampilkan sebagai teks parsial.
+3. Buffer dipotong di kata final terakhir (maks. 15 s) sehingga waktu proses tetap stabil.
+4. Prompt Whisper = istilah glossary + konteks teks final terakhir.
+
+## Hasil (test set 3 × 10 menit rekaman kuliah asli, 2.149 kata)
+| Kondisi | Model | Glossary | WER | Recall istilah inti | Latensi final median |
+|---|---|---|---|---|---|
+| B1 (baseline) | Whisper-small | – | 29,4% | 14/16 | 1,95 s |
+| B2 | Whisper-small | ✓ | 28,2% | 15/16 | 2,00 s |
+| FT | Whisper-small + LoRA | – | 26,4% | 13/16 | 1,85 s |
+| **FTG** | Whisper-small + LoRA | ✓ | **25,2%** | **16/16** | 1,87 s |
+
+Detail per segmen ada di `results/eval_test_runs.csv`; keputusan data dan evaluasi di `docs/decisions.md`.
+Uji awal dengan teks yang dibacakan (pilot) ada di `results/b1_vs_b2_same_audio.md` dan hanya berlaku sebagai pilot.
 
 ## Struktur repo
 ```
 app/            server.py (FastAPI + WebSocket) dan static/index.html (UI)
-scripts/        mic_test.py, streams_v0.py (baseline naif), stream_v1.py (pipeline utama)
+scripts/        stream_v1.py (pipeline streaming), evaluate.py, run_test_set.ps1, mic_test.py, streams_v0.py
 glossary/       speech_recognition.txt (glossary terkunci: tag glossary-v1)
-data/           test_script.txt (teks pilot); audio & manifest TIDAK di-commit
-results/        hasil eksperimen yang sudah dirangkum
-docs/           ai_usage_log.md
-notebooks/      notebook Colab (pseudo-label, LoRA, konversi)
-runs/           output mentah tiap run (di-gitignore)
+notebooks/      notebook Colab: pseudo-label, pembersihan data, LoRA, konversi CTranslate2
+docs/           decisions.md, transcription_guide.md, ai_usage_log.md
+results/        hasil evaluasi yang sudah dirangkum
+data/test/      audio + transkrip referensi test set (TIDAK di-commit)
+models/         ct2_finetuned/ hasil fine-tuning (TIDAK di-commit)
+runs/           output mentah tiap run (TIDAK di-commit)
 ```
 
 ## Setup (Windows, GPU NVIDIA)
-Diuji di laptop RTX 4060, Python 3.11, Anaconda.
+Diuji di laptop RTX 4060 (8 GB VRAM), Python 3.11, Anaconda.
 ```bash
-conda create -n subtitler python=3.11 -y
-conda activate subtitler
+conda create -n sr_project python=3.11 -y
+conda activate sr_project
 pip install -r requirements.txt
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   # harus True
 ```
-`stream_v1.py` memuat DLL cuBLAS/cuDNN dari paket `nvidia-*` secara otomatis (perbaikan error
-`cublas64_12.dll not found`).
+Jika muncul `no CUDA-capable device`, pastikan charger tercolok dan mode GPU di Lenovo Vantage = Hybrid/Discrete.
 
-## Menjalankan
-**Cek mikrofon dan GPU**
+## Menjalankan aplikasi
 ```bash
-python scripts/mic_test.py
+python app/server.py                                  # Whisper-small asli, input mic
+python app/server.py --model models/ct2_finetuned     # model fine-tuning (konfigurasi terbaik bersama glossary)
+python app/server.py --wav "path/audio.wav"           # putar file WAV dengan kecepatan asli
+```
+Buka http://127.0.0.1:8000, tekan **Mulai**, dan centang **Bantu dengan glossary** untuk mengaktifkan prompt glossary.
+
+## Menjalankan pipeline dari terminal
+```bash
+python scripts/stream_v1.py [--glossary] [--model models/ct2_finetuned]
+python scripts/stream_v1.py --wav "path/audio.wav" [--glossary] [--model ...]
+python scripts/stream_v1.py --test                    # unit test logika LocalAgreement
 ```
 
-**Pipeline streaming (terminal)**
-```bash
-python scripts/stream_v1.py                     # B1: mic, tanpa glossary
-python scripts/stream_v1.py --glossary          # B2: mic + glossary prompt
-python scripts/stream_v1.py --save-audio        # simpan audio mic untuk diputar ulang
-python scripts/stream_v1.py --wav "path/audio.wav" [--glossary] [--realtime]
-python scripts/stream_v1.py --test              # unit test logika LocalAgreement
+## Evaluasi
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\run_test_set.ps1                                 # B1 + B2
+.\scripts\run_test_set.ps1 -Model models\ct2_finetuned     # FT + FTG
+python scripts/evaluate.py --show-errors
 ```
-Output tersimpan di `runs/stream_v1/` (`.txt` transkrip, `.json` metrik: waktu proses, latensi final).
+`evaluate.py` menghitung WER, recall istilah (30 istilah inti dan 35 istilah), istilah palsu, dan latensi,
+dengan normalisasi ejaan yang sama untuk referensi dan keluaran model.
 
-**Aplikasi web**
-```bash
-python app/server.py                 # mode mic
-python app/server.py --wav "path/audio.wav"   # mode file, diputar dengan kecepatan real-time
-```
-Buka http://127.0.0.1:8000, lalu tekan Start. Toggle "Bantu dengan glossary" mengaktifkan kondisi B2.
-
-**Model fine-tuned**: unduh folder `ct2_finetuned/` dari hasil notebook Colab, lalu ubah `MODEL_SIZE`
-di `scripts/stream_v1.py` menjadi path folder tersebut.
-
-## Kondisi eksperimen
-| Kode | Kondisi |
-|---|---|
-| B0 | Whisper-small offline (seluruh audio sekaligus) |
-| B1 | Streaming LocalAgreement, tanpa glossary |
-| B2 | Streaming + glossary prompt |
-| FT / FT+G | Whisper-small fine-tuned LoRA (pseudo-label sesi kuliah), tanpa / dengan glossary |
-
-Metrik: WER, recall istilah glossary, waktu proses per update, dan latensi final per kata
-(waktu kata dikunci − waktu kata selesai diucapkan).
-
-## Status hasil
-Hasil pilot (1 pembaca, teks skrip, audio identik): B1 → B2 WER 14,3% → 7,1%, recall istilah 65,5% → 93,1%.
-Lihat `results/b1_vs_b2_same_audio.md`. **Ini hanya pilot**, karena sebagian glossary dipilih setelah melihat
-hasil pilot. Angka resmi diambil dari sesi test terpisah yang dikunci, dengan glossary `glossary-v1` dan
-transkrip referensi manual.
+## Fine-tuning
+Dijalankan di Google Colab (GPU T4) dengan notebook di `notebooks/`:
+pseudo-label Whisper large-v3 → pembersihan klip (termasuk klip berisi nama mahasiswa) →
+LoRA (r = 32, q_proj + v_proj, 1,44% parameter) → konversi ke CTranslate2 float16.
+Data latih: 358 klip (127,7 menit) dari sesi 1, 5, dan 6 di luar rentang test.
+Checkpoint terbaik: epoch 2 (validation loss 0,553). Hasil konversi disalin ke `models/ct2_finetuned/`.
 
 ## Data & privasi
-- Rekaman kuliah dipakai atas izin, dan **tidak di-upload** ke repo (audio, klip, transkrip mentah, manifest di-gitignore).
-- Klip yang memuat nama mahasiswa
+- Rekaman kuliah dipakai atas izin dosen dan tidak diunggah ke repo.
+- Klip yang memuat nama mahasiswa dibuang dari data latih; nama di referensi test diganti `[nama]`.
+- Test set: sesi 3 (10:00–20:00), sesi 5 (05:00–15:00), sesi 6 (07:30–17:30); transkrip manual.
+
+## Tim (Kelompok 6)
+| Nama | NIM |
+|---|---|
+| Evan Jonathan Tjahjadi | 2802446030 |
+| Muhammad Faiqi Harumantaka | 2802445753 |
+| Javier Shaw | 2802445034 |
+| Darvesh Azraf Fakhri | 2802443842 |
+| Aldeeza Praditha Efendi | 2802405043 |
+| Jowen Geonardo | 2802484943 |
+
+## Penggunaan AI
+Bantuan AI dicatat di `docs/ai_usage_log.md` sesuai ketentuan tugas.

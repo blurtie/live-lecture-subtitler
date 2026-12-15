@@ -7,6 +7,7 @@ Cara pakai (jalankan dari root repo):
     python scripts/stream_v1.py --wav FILE.wav          # B1, audio dari file (cepat)
     python scripts/stream_v1.py --wav FILE.wav --glossary
     python scripts/stream_v1.py --wav FILE.wav --realtime   # file diputar dengan kecepatan asli
+    python scripts/stream_v1.py --wav FILE.wav --model models/ct2_finetuned   # model fine-tuned (FT / FT+G)
     python scripts/stream_v1.py --test                  # uji logika tanpa mic/GPU
 """
 import os
@@ -224,10 +225,10 @@ def run_tests():
 
 
 # ---------------- Program utama ----------------
-def load_model():
+def load_model(model_path: str | None = None):
     add_cuda_dll_dirs()
     from faster_whisper import WhisperModel
-    model = WhisperModel(MODEL_SIZE, device="cuda", compute_type=COMPUTE_TYPE)
+    model = WhisperModel(model_path or MODEL_SIZE, device="cuda", compute_type=COMPUTE_TYPE)
     # Warm-up: panggilan pertama ke GPU selalu lebih lambat
     segs, _ = model.transcribe(np.zeros(SAMPLE_RATE, np.float32), language=LANGUAGE,
                                beam_size=BEAM_SIZE, word_timestamps=True)
@@ -369,16 +370,22 @@ def main(args: list[str]):
     wav_path = Path(args[args.index("--wav") + 1]) if "--wav" in args else None
     realtime = "--realtime" in args
     save_audio = "--save-audio" in args
+    model_path = args[args.index("--model") + 1] if "--model" in args else None
+    if model_path and not Path(model_path).is_dir():
+        sys.exit(f"Folder model tidak ditemukan: {model_path}")
 
     glossary = load_glossary(GLOSSARY_PATH) if use_glossary else []
-    system = "b2" if use_glossary else "b1"
+    if model_path:                       # model fine-tuned
+        system = "ftg" if use_glossary else "ft"
+    else:                                # Whisper-small asli
+        system = "b2" if use_glossary else "b1"
     source = f"wav:{wav_path}" if wav_path else "mic"
     print(f"Sistem: {system.upper()} ({'glossary, ' + str(len(glossary)) + ' istilah' if use_glossary else 'tanpa glossary'})"
           f" | Sumber: {source}")
-    print(f"Parameter: model={MODEL_SIZE}, compute={COMPUTE_TYPE}, lang={LANGUAGE}, "
+    print(f"Parameter: model={model_path or MODEL_SIZE}, compute={COMPUTE_TYPE}, lang={LANGUAGE}, "
           f"beam={BEAM_SIZE}, step={STEP}s, max_buffer={MAX_BUFFER_S}s")
 
-    model = load_model()
+    model = load_model(model_path)
     streamer = LocalAgreementStreamer(model, glossary)
     rec = Recorder()
 
@@ -405,7 +412,7 @@ def main(args: list[str]):
     base.with_suffix(".txt").write_text(transcript, encoding="utf-8")
     meta = {
         "system": system, "source": source, "glossary_terms": len(glossary),
-        "model": MODEL_SIZE, "compute_type": COMPUTE_TYPE, "language": LANGUAGE,
+        "model": model_path or MODEL_SIZE, "compute_type": COMPUTE_TYPE, "language": LANGUAGE,
         "beam_size": BEAM_SIZE, "step_s": STEP, "max_buffer_s": MAX_BUFFER_S,
         **summary,
     }

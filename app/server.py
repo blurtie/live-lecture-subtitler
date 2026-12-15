@@ -3,6 +3,7 @@
 Jalankan dari root repo:
     python app/server.py                    # sumber audio: mic laptop
     python app/server.py --wav FILE.wav     # putar file WAV dengan kecepatan asli (demo tanpa bicara)
+    python app/server.py --model models/ct2_finetuned   # pakai model hasil fine-tuning (bisa digabung dengan --wav)
 Lalu buka http://127.0.0.1:8000 di browser.
 
 Semua inferensi ASR berjalan lokal di laptop (faster-whisper di GPU); browser hanya menampilkan hasil.
@@ -196,7 +197,8 @@ class Session:
         base = OUT_DIR / f"session_{time.strftime('%Y%m%d_%H%M%S')}"
         base.with_suffix(".txt").write_text(core.join_words(self.streamer.committed),
                                             encoding="utf-8")
-        data = {**self._summary(), "glossary": self.tracker.snapshot()}
+        data = {**self._summary(), "model": STATE["model_path"] or core.MODEL_SIZE,
+                "glossary": self.tracker.snapshot()}
         base.with_suffix(".json").write_text(json.dumps(data, indent=2, ensure_ascii=False),
                                              encoding="utf-8")
         return str(base.relative_to(ROOT))
@@ -204,7 +206,7 @@ class Session:
 
 # ---------------- Server web ----------------
 app = FastAPI()
-STATE = {"model": None, "entries": [], "wav": None, "session": None}
+STATE = {"model": None, "model_path": None, "entries": [], "wav": None, "session": None}
 
 
 @app.get("/")
@@ -256,10 +258,13 @@ async def ws_endpoint(websocket: WebSocket):
 def main(args):
     import uvicorn
     STATE["wav"] = args[args.index("--wav") + 1] if "--wav" in args else None
+    STATE["model_path"] = args[args.index("--model") + 1] if "--model" in args else None
+    if STATE["model_path"] and not Path(STATE["model_path"]).is_dir():
+        sys.exit(f"Folder model tidak ditemukan: {STATE['model_path']}")
     STATE["entries"] = load_glossary_entries(GLOSSARY_PATH)
     print(f"Glossary: {len(STATE['entries'])} istilah | Sumber: {STATE['wav'] or 'mic'}")
-    print("Memuat model (sekali di awal)...")
-    STATE["model"] = core.load_model()
+    print(f"Memuat model {STATE['model_path'] or core.MODEL_SIZE} (sekali di awal)...")
+    STATE["model"] = core.load_model(STATE["model_path"])
     print("Siap. Buka http://127.0.0.1:8000")
     uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
 

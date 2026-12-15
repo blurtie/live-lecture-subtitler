@@ -59,3 +59,23 @@ Aturan pencocokan istilah tidak diubah (tidak ada aturan jamak tambahan). Angka 
 - Validation: 30 klip s3 (tanpa s3_00004-00031) diperiksa manual; 5 klip teksnya dikoreksi.
 - LoRA r=32, alpha=64, q_proj+v_proj; 3.538.944 parameter dilatih (1,44%); 115 step, 5 epoch, 8 menit 4 detik di T4.
 - Validation loss terendah di epoch 2 (0,553, checkpoint-46); naik lagi setelahnya (overfitting). Adapter dari checkpoint-46 yang dikonversi ke `ct2_finetuned`.
+
+## Sweep hyperparameter (2026-12-15)
+Tujuan: memeriksa apakah konfigurasi LoRA lain memberi validation loss lebih rendah. Dipilih hanya dari validation loss (30 klip s3); test set tidak dipakai.
+Aturan: model diganti hanya jika val loss terbaik lebih rendah minimal 0,02 dari konfigurasi saat ini.
+
+| Konfigurasi | r | LR | Parameter | Epoch | Val loss terbaik (epoch) |
+|---|---|---|---|---|---|
+| A | 32 | 5e-4 | 3.538.944 | 3 | 0,5612 (2) |
+| B | 32 | 2e-4 | 3.538.944 | 3 | 0,5944 (3) |
+| C | 32 | 1e-4 | 3.538.944 | 3 | 0,6613 (3) |
+| D | 8 | 5e-4 | 884.736 | 3 | 0,5867 (3) |
+| B + early stopping | 32 | 2e-4 | 3.538.944 | 6 dari maks. 10 | 0,5611 (4) |
+| C + early stopping | 32 | 1e-4 | 3.538.944 | 8 dari maks. 10 | 0,5677 (6) |
+| D + early stopping | 8 | 5e-4 | 884.736 | 5 dari maks. 10 | 0,5603 (3) |
+
+- B, C, D pada batas 3 epoch masih turun di epoch terakhir, sehingga dijalankan ulang dengan early stopping (patience 2, maks. 10 epoch). Jadwal LR linear mengikuti total epoch, jadi run early stopping tidak identik dengan run 3 epoch yang diperpanjang.
+- Tiga konfigurasi terbaik berselisih <= 0,001; konfigurasi yang sama (A) menghasilkan 0,553 pada run 5 epoch dan 0,561 pada run 3 epoch, jadi selisih sekecil itu berada dalam variasi akibat jadwal LR.
+- Keputusan: model fine-tuned tetap (r=32, LR 5e-4, checkpoint-46); test set tidak dijalankan ulang.
+- Temuan: r=8 (4x lebih sedikit parameter) mencapai val loss yang sama; LR lebih kecil hanya menunda titik terbaik. Semua konfigurasi berhenti di sekitar 0,56, jadi batasnya kemungkinan jumlah dan kualitas data (pseudo-label), bukan kapasitas adapter.
+- Hasil mentah: `MyDrive/subtitler/sweep_results.csv`.

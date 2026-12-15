@@ -93,14 +93,12 @@ Checkpoint terbaik: epoch 2 (validation loss 0,553). Hasil konversi disalin ke `
 - Test set: sesi 3 (10:00–20:00), sesi 5 (05:00–15:00), sesi 6 (07:30–17:30); transkrip manual.
 
 ## Tim (Kelompok 6)
-| Nama | NIM |
-|---|---|
-| Evan Jonathan Tjahjadi | 2802446030 |
-| Muhammad Faiqi Harumantaka | 2802445753 |
-| Javier Shaw | 2802445034 |
-| Darvesh Azraf Fakhri | 2802443842 |
-| Aldeeza Praditha Efendi | 2802405043 |
-| Jowen Geonardo | 2802484943 |
+- Aldeeza Praditha Efendi
+- Darvesh Azraf Fakhri
+- Evan Jonathan Tjahjadi
+- Javier Shaw
+- Jowen Geonardo
+- Muhammad Faiqi Harumantaka
 
 ## Penggunaan AI
 Bantuan AI dicatat di `docs/ai_usage_log.md` sesuai ketentuan tugas.
